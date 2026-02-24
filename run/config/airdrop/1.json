@@ -1,0 +1,97 @@
+{
+  "type": "all_pools",
+  "pools": {
+    "1": [
+      {
+        "slot": 10,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      },
+      {
+        "slot": 11,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      },
+      {
+        "slot": 12,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      },
+      {
+        "slot": 13,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      },
+      {
+        "slot": 15,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      },
+      {
+        "slot": 20,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      },
+      {
+        "slot": 21,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      },
+      {
+        "slot": 22,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      },
+      {
+        "slot": 23,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      },
+      {
+        "slot": 24,
+        "nbt": "{Count:5b,id:\"minecraft:gold_ingot\"}"
+      }
+    ],
+    "2": [
+      {
+        "slot": 1,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 2,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 3,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 4,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 5,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 10,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 13,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 14,
+        "nbt": "{Count:2b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 15,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 19,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 20,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      },
+      {
+        "slot": 21,
+        "nbt": "{Count:5b,id:\"minecraft:diamond\"}"
+      }
+    ]
+  }
+}
