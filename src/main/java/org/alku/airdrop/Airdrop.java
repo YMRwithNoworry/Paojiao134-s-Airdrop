@@ -26,6 +26,7 @@ import org.alku.airdrop.event.CommonEvents;
 import org.alku.airdrop.item.DisposableFlareGunItem;
 import org.alku.airdrop.item.FlareGunItem;
 import org.alku.airdrop.item.RangeLimiterItem;
+import org.alku.airdrop.item.SignalDecoyItem;
 import org.slf4j.Logger;
 
 @Mod(Airdrop.MODID)
@@ -45,6 +46,7 @@ public class Airdrop {
     public static final RegistryObject<Item> DISPOSABLE_FLARE_GUN = ITEMS.register("disposable_flare_gun",
             DisposableFlareGunItem::new);
     public static final RegistryObject<Item> RANGE_LIMITER = ITEMS.register("range_limiter", RangeLimiterItem::new);
+    public static final RegistryObject<Item> SIGNAL_DECOY = ITEMS.register("signal_decoy", SignalDecoyItem::new);
 
     // Entity
     public static final RegistryObject<EntityType<AirdropEntity>> AIRDROP_ENTITY = ENTITIES.register("airdrop",
@@ -61,6 +63,7 @@ public class Airdrop {
                     .displayItems((params, output) -> {
                         output.accept(FLARE_GUN.get());
                         output.accept(DISPOSABLE_FLARE_GUN.get());
+                        output.accept(SIGNAL_DECOY.get());
                         output.accept(RANGE_LIMITER.get());
                     })
                     .build());

@@ -6,21 +6,58 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.alku.airdrop.Airdrop;
 import org.alku.airdrop.entity.AirdropEntity;
 import org.joml.Vector3f;
 
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class AirdropNavigator {
     
     private static final Set<UUID> particlesEnabled = new HashSet<>();
+    
+    private static final Map<String, DecoySignal> decoySignals = new ConcurrentHashMap<>();
+    private static final long DECOY_DURATION_MS = 120 * 1000;
+    
+    public static class DecoySignal {
+        public final double x;
+        public final double z;
+        public final long expireTime;
+        public final UUID ownerId;
+        
+        public DecoySignal(double x, double z, UUID ownerId) {
+            this.x = x;
+            this.z = z;
+            this.ownerId = ownerId;
+            this.expireTime = System.currentTimeMillis() + DECOY_DURATION_MS;
+        }
+        
+        public boolean isExpired() {
+            return System.currentTimeMillis() > expireTime;
+        }
+        
+        public Vec3 getPosition() {
+            return new Vec3(x, 64, z);
+        }
+    }
+    
+    public static void addDecoySignal(Level level, double x, double z) {
+        String dimensionKey = level.dimension().location().toString();
+        decoySignals.put(UUID.randomUUID().toString(), new DecoySignal(x, z, null));
+    }
+    
+    public static void addDecoySignal(Level level, double x, double z, UUID ownerId) {
+        String dimensionKey = level.dimension().location().toString();
+        decoySignals.put(UUID.randomUUID().toString(), new DecoySignal(x, z, ownerId));
+    }
+    
+    private static List<DecoySignal> getActiveDecoySignals(Level level) {
+        decoySignals.entrySet().removeIf(entry -> entry.getValue().isExpired());
+        return new ArrayList<>(decoySignals.values());
+    }
     
     public static void setParticlesEnabled(Player player, boolean enabled) {
         if (enabled) {
@@ -51,39 +88,80 @@ public class AirdropNavigator {
 
         List<AirdropEntity> activeAirdrops = level.getEntitiesOfClass(AirdropEntity.class, searchBox,
                 airdrop -> airdrop.isAlive() && !airdrop.isClaimed());
+        
+        List<DecoySignal> activeDecoys = getActiveDecoySignals(level);
 
-        if (activeAirdrops.isEmpty()) {
+        if (activeAirdrops.isEmpty() && activeDecoys.isEmpty()) {
             return;
         }
 
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
             if (player.level() != level) continue;
             
-            AirdropEntity nearest = activeAirdrops.stream()
+            AirdropEntity nearestAirdrop = activeAirdrops.stream()
                     .min(Comparator.comparingDouble(a -> a.distanceToSqr(player)))
                     .orElse(null);
             
-            if (nearest != null) {
-                double distance = Math.sqrt(nearest.distanceToSqr(player));
-                String direction = getDirectionToAirdrop(player, nearest);
+            DecoySignal nearestDecoy = findNearestDecoyForPlayer(player, activeDecoys);
+            
+            if (nearestAirdrop != null) {
+                double distance = Math.sqrt(nearestAirdrop.distanceToSqr(player));
+                String direction = getDirectionToAirdrop(player, nearestAirdrop);
                 
                 Component actionBarMsg = Component.literal(
                         String.format("§6§l[空投导航] §e%.0fm §b%s", distance, direction));
                 player.sendSystemMessage(actionBarMsg, true);
                 
                 if (isParticlesEnabled(player)) {
-                    spawnDirectionParticles(player, nearest);
+                    spawnDirectionParticles(player, nearestAirdrop.position());
+                }
+            } else if (nearestDecoy != null && isParticlesEnabled(player)) {
+                Vec3 decoyPos = nearestDecoy.getPosition();
+                double distance = player.position().distanceTo(decoyPos);
+                
+                if (isParticlesEnabled(player)) {
+                    spawnDirectionParticles(player, decoyPos);
+                    
+                    Component actionBarMsg = Component.literal(
+                            String.format("§d§l[伪装信号] §e%.0fm", distance));
+                    player.sendSystemMessage(actionBarMsg, true);
                 }
             }
         }
     }
     
-    private static void spawnDirectionParticles(ServerPlayer player, AirdropEntity airdrop) {
-        Vec3 playerPos = player.position().add(0, player.getEyeHeight() / 2, 0);
-        Vec3 airdropPos = airdrop.position();
+    private static DecoySignal findNearestDecoyForPlayer(ServerPlayer player, List<DecoySignal> decoys) {
+        if (decoys.isEmpty()) return null;
         
-        Vec3 direction = airdropPos.subtract(playerPos).normalize();
-        double distance = playerPos.distanceTo(airdropPos);
+        DecoySignal nearest = null;
+        double nearestDist = Double.MAX_VALUE;
+        
+        for (DecoySignal decoy : decoys) {
+            double dist = player.distanceToSqr(decoy.x, player.getY(), decoy.z);
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearest = decoy;
+            }
+        }
+        
+        if (nearest == null) return null;
+        
+        for (ServerPlayer other : player.getServer().getPlayerList().getPlayers()) {
+            if (other == player || other.level() != player.level()) continue;
+            double otherDist = other.distanceToSqr(nearest.x, other.getY(), nearest.z);
+            if (otherDist < nearestDist) {
+                return null;
+            }
+        }
+        
+        return nearest;
+    }
+    
+    private static void spawnDirectionParticles(ServerPlayer player, Vec3 targetPos) {
+        Vec3 playerPos = player.position().add(0, player.getEyeHeight() / 2, 0);
+        
+        Vec3 direction = targetPos.subtract(playerPos).normalize();
+        double distance = playerPos.distanceTo(targetPos);
         
         double particleDistance = Math.min(distance, 15.0);
         
@@ -112,7 +190,7 @@ public class AirdropNavigator {
                 player,
                 targetDust,
                 true,
-                airdropPos.x, airdropPos.y + 1, airdropPos.z,
+                targetPos.x, targetPos.y + 1, targetPos.z,
                 3, 0.5, 0.5, 0.5, 0);
     }
 

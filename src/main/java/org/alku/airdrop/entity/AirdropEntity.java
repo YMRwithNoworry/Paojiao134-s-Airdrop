@@ -23,6 +23,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.phys.Vec3;
 import org.alku.airdrop.Airdrop;
 
@@ -63,6 +64,27 @@ public class AirdropEntity extends Entity implements MenuProvider, Container {
         // 阻力（仅保留水平阻力，垂直方向由上方逻辑控制）
         Vec3 motion = this.getDeltaMovement();
         this.setDeltaMovement(motion.x * 0.98D, motion.y, motion.z * 0.98D);
+
+        // 世界边界挤压：确保空投始终在边界内部
+        WorldBorder border = this.level().getWorldBorder();
+        double x = this.getX();
+        double z = this.getZ();
+        double margin = 1.0; // 边距，确保完全在边界内
+        
+        double minX = border.getMinX() + margin;
+        double maxX = border.getMaxX() - margin;
+        double minZ = border.getMinZ() + margin;
+        double maxZ = border.getMaxZ() - margin;
+        
+        double clampedX = Math.max(minX, Math.min(maxX, x));
+        double clampedZ = Math.max(minZ, Math.min(maxZ, z));
+        
+        // 如果位置被调整了，更新实体位置
+        if (clampedX != x || clampedZ != z) {
+            this.setPos(clampedX, this.getY(), clampedZ);
+            // 清除水平速度，防止继续向外移动
+            this.setDeltaMovement(0.0D, this.getDeltaMovement().y, 0.0D);
+        }
 
         if (this.onGround() && !landed) {
             landed = true;
