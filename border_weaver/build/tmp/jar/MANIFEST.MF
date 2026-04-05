@@ -1,9 +1,0 @@
-Manifest-Version: 1.0
-Specification-Title: border_weaver
-Specification-Vendor: 
-Specification-Version: 1
-Implementation-Title: border_weaver
-Implementation-Version: 1.0-SNAPSHOT
-Implementation-Vendor: 
-Implementation-Timestamp: 2026-02-24T19:06:42+0800
-

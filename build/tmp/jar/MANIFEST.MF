@@ -5,5 +5,5 @@ Specification-Version: 1
 Implementation-Title: airdrop
 Implementation-Version: 1.0-SNAPSHOT
 Implementation-Vendor: 
-Implementation-Timestamp: 2026-02-24T19:43:29+0800
+Implementation-Timestamp: 2026-02-24T19:46:56+0800
 
