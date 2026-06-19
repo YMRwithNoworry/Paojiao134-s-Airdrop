@@ -1,8 +1,0 @@
-{
-  "item.airdrop.flare_gun": "无限信号枪",
-  "item.airdrop.disposable_flare_gun": "一次性信号枪",
-  "item.airdrop.signal_decoy": "信号伪装器",
-  "item.airdrop.range_limiter": "空投范围限定器",
-  "itemGroup.airdrop": "空投模组",
-  "entity.airdrop.airdrop": "空投箱"
-}

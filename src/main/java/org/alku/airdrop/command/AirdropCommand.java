@@ -208,7 +208,7 @@ public class AirdropCommand {
             return 0;
         }
         NonNullList<ItemStack> items = data.getPool(name);
-        Path result = AirdropExportImport.exportPool(name, items);
+        Path result = AirdropExportImport.exportPool(name, items, source.getServer().registryAccess());
         if (result != null) {
             source.sendSuccess(() -> Component.literal(
                     "§a[导出成功] §f空投池 '§e" + name + "§f' 已导出到: §7" + result), true);
@@ -222,7 +222,7 @@ public class AirdropCommand {
     // ===== 导入单个池 =====
     private static int importPool(CommandSourceStack source, String fileName) {
         AirdropSavedData data = AirdropSavedData.get(source.getLevel());
-        String poolName = AirdropExportImport.importPool(fileName, data);
+        String poolName = AirdropExportImport.importPool(fileName, data, source.getServer().registryAccess());
         if (poolName != null) {
             source.sendSuccess(() -> Component.literal(
                     "§a[导入成功] §f已从文件 '§e" + fileName + ".json§f' 导入空投池 '§e" + poolName + "§f'"), true);
@@ -240,7 +240,7 @@ public class AirdropCommand {
             source.sendFailure(Component.literal("§c[导出失败] 当前没有任何空投池"));
             return 0;
         }
-        Path result = AirdropExportImport.exportAll(data, fileName);
+        Path result = AirdropExportImport.exportAll(data, fileName, source.getServer().registryAccess());
         if (result != null) {
             source.sendSuccess(() -> Component.literal(
                     "§a[导出成功] §f已导出 §e" + data.getPoolNames().size() + "§f 个空投池到: §7" + result), true);
@@ -254,7 +254,7 @@ public class AirdropCommand {
     // ===== 导入全部池 =====
     private static int importAllPools(CommandSourceStack source, String fileName) {
         AirdropSavedData data = AirdropSavedData.get(source.getLevel());
-        int count = AirdropExportImport.importAll(fileName, data);
+        int count = AirdropExportImport.importAll(fileName, data, source.getServer().registryAccess());
         if (count > 0) {
             source.sendSuccess(() -> Component.literal(
                     "§a[导入成功] §f已从文件 '§e" + fileName + ".json§f' 导入 §e" + count + "§f 个空投池"), true);

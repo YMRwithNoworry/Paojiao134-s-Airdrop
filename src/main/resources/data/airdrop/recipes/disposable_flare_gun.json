@@ -1,9 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "equipment",
   "pattern": [
+    " I ",
     "IDI",
-    "D D",
-    "IDI"
+    " I "
   ],
   "key": {
     "D": {
@@ -14,7 +15,7 @@
     }
   },
   "result": {
-    "item": "airdrop:disposable_flare_gun",
+    "id": "airdrop:disposable_flare_gun",
     "count": 1
   }
 }

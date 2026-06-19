@@ -1,5 +1,6 @@
 package org.alku.airdrop.data;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -31,7 +32,12 @@ public class AirdropSavedData extends SavedData {
     }
 
     public static AirdropSavedData get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(AirdropSavedData::load, AirdropSavedData::new, DATA_NAME);
+        return level.getDataStorage().computeIfAbsent(
+                new Factory<>(
+                        AirdropSavedData::new,
+                        AirdropSavedData::load
+                ),
+                DATA_NAME);
     }
 
     public void savePool(String name, NonNullList<ItemStack> items) {
@@ -100,15 +106,15 @@ public class AirdropSavedData extends SavedData {
     }
 
     public double[] getRange() {
-        return new double[] { minX, minZ, maxX, maxZ };
+        return new double[]{minX, minZ, maxX, maxZ};
     }
 
-    public static AirdropSavedData load(CompoundTag tag) {
+    public static AirdropSavedData load(CompoundTag tag, HolderLookup.Provider provider) {
         AirdropSavedData data = new AirdropSavedData();
         CompoundTag poolsTag = tag.getCompound("Pools");
         for (String key : poolsTag.getAllKeys()) {
             NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
-            ContainerHelper.loadAllItems(poolsTag.getCompound(key), items);
+            ContainerHelper.loadAllItems(poolsTag.getCompound(key), items, provider);
             data.lootPools.put(key, items);
         }
         if (tag.contains("Range")) {
@@ -137,11 +143,11 @@ public class AirdropSavedData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
         CompoundTag poolsTag = new CompoundTag();
         lootPools.forEach((name, items) -> {
             CompoundTag invTag = new CompoundTag();
-            ContainerHelper.saveAllItems(invTag, items);
+            ContainerHelper.saveAllItems(invTag, items, provider);
             poolsTag.put(name, invTag);
         });
         tag.put("Pools", poolsTag);

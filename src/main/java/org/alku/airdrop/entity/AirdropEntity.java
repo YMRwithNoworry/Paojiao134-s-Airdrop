@@ -186,8 +186,8 @@ public class AirdropEntity extends Entity implements MenuProvider, Container {
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(CLAIMED, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(CLAIMED, false);
     }
 
     @Override
@@ -196,14 +196,14 @@ public class AirdropEntity extends Entity implements MenuProvider, Container {
         if (tag.contains("Claimed")) {
             this.setClaimed(tag.getBoolean("Claimed"));
         }
-        ContainerHelper.loadAllItems(tag, this.inventory);
+        ContainerHelper.loadAllItems(tag, this.inventory, this.level().registryAccess());
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putBoolean("Landed", landed);
         tag.putBoolean("Claimed", this.isClaimed());
-        ContainerHelper.saveAllItems(tag, this.inventory);
+        ContainerHelper.saveAllItems(tag, this.inventory, this.level().registryAccess());
     }
 
     @Override

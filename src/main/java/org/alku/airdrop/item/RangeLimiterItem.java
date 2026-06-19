@@ -37,7 +37,13 @@ public class RangeLimiterItem extends Item {
         } else {
             long firstPosLong = player.getPersistentData().getLong("AirdropRangeFirstPos");
             BlockPos firstPos = BlockPos.of(firstPosLong);
-            AABB area = new AABB(firstPos, pos);
+            AABB area = new AABB(
+                    Math.min(firstPos.getX(), pos.getX()),
+                    Math.min(firstPos.getY(), pos.getY()),
+                    Math.min(firstPos.getZ(), pos.getZ()),
+                    Math.max(firstPos.getX(), pos.getX()) + 1,
+                    Math.max(firstPos.getY(), pos.getY()) + 1,
+                    Math.max(firstPos.getZ(), pos.getZ()) + 1);
             AirdropSavedData.get((ServerLevel) level).setRange(area);
             player.getPersistentData().remove("AirdropRangeFirstPos");
             player.sendSystemMessage(Component.literal("§a[Setup] Range locked! (" +

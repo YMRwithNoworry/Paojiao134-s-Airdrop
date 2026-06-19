@@ -6,16 +6,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerContainerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.alku.airdrop.Airdrop;
+import org.alku.airdrop.command.AirdropCommand;
 import org.alku.airdrop.data.AirdropSavedData;
 import org.alku.airdrop.entity.AirdropEntity;
-import org.alku.airdrop.command.AirdropCommand;
 
-@Mod.EventBusSubscriber(modid = Airdrop.MODID)
+@EventBusSubscriber(modid = Airdrop.MODID)
 public class CommonEvents {
 
     @SubscribeEvent
@@ -47,11 +47,11 @@ public class CommonEvents {
     }
 
     @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.level.isClientSide)
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (event.getLevel().isClientSide())
             return;
 
-        ServerLevel level = (ServerLevel) event.level;
+        ServerLevel level = (ServerLevel) event.getLevel();
         if (level.getGameTime() % 5 != 0)
             return;
 

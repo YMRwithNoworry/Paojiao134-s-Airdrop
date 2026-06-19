@@ -1,6 +1,7 @@
 package org.alku.airdrop.data;
 
 import com.google.gson.*;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
@@ -16,7 +17,7 @@ import java.util.Set;
 
 /**
  * 空投池导入/导出工具类
- * 支持将空投池序列化为 JSON 文件或从 JSON 文件反序列化
+ * 1.21.1 适配: ItemStack 序列化需传入 RegistryAccess
  */
 public class AirdropExportImport {
 
@@ -49,7 +50,7 @@ public class AirdropExportImport {
                     stream.filter(p -> p.toString().endsWith(".json"))
                             .forEach(p -> {
                                 String name = p.getFileName().toString();
-                                files.add(name.substring(0, name.length() - 5)); // 去掉 .json
+                                files.add(name.substring(0, name.length() - 5));
                             });
                 }
             }
@@ -65,17 +66,13 @@ public class AirdropExportImport {
 
     /**
      * 导出单个空投池到 JSON 文件
-     *
-     * @param poolName 池名称
-     * @param items    池内物品列表
-     * @return 成功返回文件路径，失败返回 null
      */
-    public static Path exportPool(String poolName, NonNullList<ItemStack> items) {
+    public static Path exportPool(String poolName, NonNullList<ItemStack> items, HolderLookup.Provider registryAccess) {
         try {
             JsonObject root = new JsonObject();
             root.addProperty("type", "single_pool");
             root.addProperty("pool_name", poolName);
-            root.add("items", serializeItemList(items));
+            root.add("items", serializeItemList(items, registryAccess));
 
             Path file = getExportDir().resolve(poolName + ".json");
             try (Writer writer = new BufferedWriter(new OutputStreamWriter(
@@ -93,12 +90,8 @@ public class AirdropExportImport {
 
     /**
      * 从 JSON 文件导入单个空投池
-     *
-     * @param fileName 文件名 (不含 .json 后缀)
-     * @param data     要导入到的 AirdropSavedData
-     * @return 导入的池名，失败返回 null
      */
-    public static String importPool(String fileName, AirdropSavedData data) {
+    public static String importPool(String fileName, AirdropSavedData data, HolderLookup.Provider registryAccess) {
         try {
             Path file = getExportDir().resolve(fileName + ".json");
             if (!Files.exists(file)) {
@@ -106,23 +99,17 @@ public class AirdropExportImport {
                 return null;
             }
 
-            String json;
-            try (Reader reader = new BufferedReader(new InputStreamReader(
-                    Files.newInputStream(file), StandardCharsets.UTF_8))) {
-                json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-            }
-
+            String json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             String type = root.has("type") ? root.get("type").getAsString() : "single_pool";
 
             if ("all_pools".equals(type)) {
-                // 这是全部池的文件，按 importAll 处理
-                return importAllFromJson(root, data) > 0 ? "(all)" : null;
+                return importAllFromJson(root, data, registryAccess) > 0 ? "(all)" : null;
             }
 
             String poolName = root.get("pool_name").getAsString();
             JsonArray itemsArray = root.getAsJsonArray("items");
-            NonNullList<ItemStack> items = deserializeItemList(itemsArray);
+            NonNullList<ItemStack> items = deserializeItemList(itemsArray, registryAccess);
 
             data.savePool(poolName, items);
             Airdrop.LOGGER.info("Imported pool '{}' from {}", poolName, file);
@@ -139,12 +126,8 @@ public class AirdropExportImport {
 
     /**
      * 导出所有空投池到单个 JSON 文件
-     *
-     * @param data     AirdropSavedData
-     * @param fileName 文件名 (不含 .json 后缀)
-     * @return 成功返回文件路径，失败返回 null
      */
-    public static Path exportAll(AirdropSavedData data, String fileName) {
+    public static Path exportAll(AirdropSavedData data, String fileName, HolderLookup.Provider registryAccess) {
         try {
             JsonObject root = new JsonObject();
             root.addProperty("type", "all_pools");
@@ -152,7 +135,7 @@ public class AirdropExportImport {
             JsonObject poolsObj = new JsonObject();
             for (String poolName : data.getPoolNames()) {
                 NonNullList<ItemStack> items = data.getPool(poolName);
-                poolsObj.add(poolName, serializeItemList(items));
+                poolsObj.add(poolName, serializeItemList(items, registryAccess));
             }
             root.add("pools", poolsObj);
 
@@ -172,12 +155,8 @@ public class AirdropExportImport {
 
     /**
      * 从 JSON 文件导入所有空投池
-     *
-     * @param fileName 文件名 (不含 .json 后缀)
-     * @param data     要导入到的 AirdropSavedData
-     * @return 导入的池数量，失败返回 -1
      */
-    public static int importAll(String fileName, AirdropSavedData data) {
+    public static int importAll(String fileName, AirdropSavedData data, HolderLookup.Provider registryAccess) {
         try {
             Path file = getExportDir().resolve(fileName + ".json");
             if (!Files.exists(file)) {
@@ -188,32 +167,30 @@ public class AirdropExportImport {
             String json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
 
-            return importAllFromJson(root, data);
+            return importAllFromJson(root, data, registryAccess);
         } catch (Exception e) {
             Airdrop.LOGGER.error("Failed to import all from '{}'", fileName, e);
             return -1;
         }
     }
 
-    private static int importAllFromJson(JsonObject root, AirdropSavedData data) {
+    private static int importAllFromJson(JsonObject root, AirdropSavedData data, HolderLookup.Provider registryAccess) {
         String type = root.has("type") ? root.get("type").getAsString() : "";
 
         if ("single_pool".equals(type)) {
-            // 单个池文件
             String poolName = root.get("pool_name").getAsString();
             JsonArray itemsArray = root.getAsJsonArray("items");
-            NonNullList<ItemStack> items = deserializeItemList(itemsArray);
+            NonNullList<ItemStack> items = deserializeItemList(itemsArray, registryAccess);
             data.savePool(poolName, items);
             return 1;
         }
 
-        // all_pools 格式
         JsonObject poolsObj = root.getAsJsonObject("pools");
         int count = 0;
         for (Map.Entry<String, JsonElement> entry : poolsObj.entrySet()) {
             String poolName = entry.getKey();
             JsonArray itemsArray = entry.getValue().getAsJsonArray();
-            NonNullList<ItemStack> items = deserializeItemList(itemsArray);
+            NonNullList<ItemStack> items = deserializeItemList(itemsArray, registryAccess);
             data.savePool(poolName, items);
             count++;
         }
@@ -226,11 +203,7 @@ public class AirdropExportImport {
     // 序列化/反序列化工具方法
     // ===========================
 
-    /**
-     * 将物品列表序列化为 JsonArray
-     * 使用 Minecraft 原生 NBT 序列化，确保所有物品数据完整保留
-     */
-    private static JsonArray serializeItemList(NonNullList<ItemStack> items) {
+    private static JsonArray serializeItemList(NonNullList<ItemStack> items, HolderLookup.Provider registryAccess) {
         JsonArray array = new JsonArray();
         for (int i = 0; i < items.size(); i++) {
             ItemStack stack = items.get(i);
@@ -238,9 +211,8 @@ public class AirdropExportImport {
                 JsonObject itemObj = new JsonObject();
                 itemObj.addProperty("slot", i);
 
-                // 使用 NBT 序列化完整的物品数据
-                CompoundTag tag = new CompoundTag();
-                stack.save(tag);
+                // 1.21.1: ItemStack 序列化需要 RegistryAccess
+                var tag = stack.save(registryAccess);
                 itemObj.addProperty("nbt", tag.toString());
 
                 array.add(itemObj);
@@ -249,10 +221,7 @@ public class AirdropExportImport {
         return array;
     }
 
-    /**
-     * 从 JsonArray 反序列化物品列表
-     */
-    private static NonNullList<ItemStack> deserializeItemList(JsonArray array) {
+    private static NonNullList<ItemStack> deserializeItemList(JsonArray array, HolderLookup.Provider registryAccess) {
         NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
         for (JsonElement element : array) {
             try {
@@ -261,7 +230,8 @@ public class AirdropExportImport {
                 String nbtString = itemObj.get("nbt").getAsString();
 
                 CompoundTag tag = TagParser.parseTag(nbtString);
-                ItemStack stack = ItemStack.of(tag);
+                // 1.21.1: ItemStack 反序列化需要 RegistryAccess
+                ItemStack stack = ItemStack.parse(registryAccess, tag).orElse(ItemStack.EMPTY);
 
                 if (slot >= 0 && slot < 27 && !stack.isEmpty()) {
                     items.set(slot, stack);

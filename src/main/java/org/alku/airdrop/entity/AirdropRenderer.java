@@ -23,13 +23,13 @@ public class AirdropRenderer extends EntityRenderer<AirdropEntity> {
         poseStack.pushPose();
         poseStack.translate(-0.5D, 0.0D, -0.5D);
         this.blockRenderer.renderSingleBlock(Blocks.RED_SHULKER_BOX.defaultBlockState(), poseStack, buffer, light,
-                OverlayTexture.NO_OVERLAY, net.minecraftforge.client.model.data.ModelData.EMPTY, null);
+                OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
         super.render(entity, yaw, partial, poseStack, buffer, light);
     }
 
     @Override
     public ResourceLocation getTextureLocation(AirdropEntity entity) {
-        return new ResourceLocation("minecraft", "textures/block/red_shulker_box.png");
+        return ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/red_shulker_box.png");
     }
 }
