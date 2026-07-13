@@ -1,7 +1,5 @@
 package org.alku.airdrop.event;
 
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,7 +8,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.alku.airdrop.entity.AirdropEntity;
-import org.joml.Vector3f;
+import org.alku.airdrop.network.AirdropTrackPacket;
+import org.alku.airdrop.network.NetworkHandler;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AirdropNavigator {
     
     private static final Set<UUID> particlesEnabled = new HashSet<>();
+    private static final Map<UUID, Vec3> lastSentTargets = new HashMap<>();
     
     private static final Map<String, DecoySignal> decoySignals = new ConcurrentHashMap<>();
     private static final long DECOY_DURATION_MS = 120 * 1000;
@@ -74,6 +74,7 @@ public class AirdropNavigator {
     public static void toggleParticles(Player player) {
         if (isParticlesEnabled(player)) {
             setParticlesEnabled(player, false);
+            clearTracking((ServerPlayer) player);
             player.sendSystemMessage(Component.literal("§c[空投导航] 粒子指示已关闭"));
         } else {
             setParticlesEnabled(player, true);
@@ -90,10 +91,6 @@ public class AirdropNavigator {
                 airdrop -> airdrop.isAlive() && !airdrop.isClaimed());
         
         List<DecoySignal> activeDecoys = getActiveDecoySignals(level);
-
-        if (activeAirdrops.isEmpty() && activeDecoys.isEmpty()) {
-            return;
-        }
 
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
             if (player.level() != level) continue;
@@ -113,19 +110,21 @@ public class AirdropNavigator {
                 player.sendSystemMessage(actionBarMsg, true);
                 
                 if (isParticlesEnabled(player)) {
-                    spawnDirectionParticles(player, nearestAirdrop.position());
+                    updateTracking(player, nearestAirdrop);
                 }
             } else if (nearestDecoy != null && isParticlesEnabled(player)) {
                 Vec3 decoyPos = nearestDecoy.getPosition();
                 double distance = player.position().distanceTo(decoyPos);
                 
                 if (isParticlesEnabled(player)) {
-                    spawnDirectionParticles(player, decoyPos);
+                    updateTracking(player, decoyPos);
                     
                     Component actionBarMsg = Component.literal(
                             String.format("§d§l[伪装信号] §e%.0fm", distance));
                     player.sendSystemMessage(actionBarMsg, true);
                 }
+            } else {
+                clearTracking(player);
             }
         }
     }
@@ -157,41 +156,22 @@ public class AirdropNavigator {
         return nearest;
     }
     
-    private static void spawnDirectionParticles(ServerPlayer player, Vec3 targetPos) {
-        Vec3 playerPos = player.position().add(0, player.getEyeHeight() / 2, 0);
-        
-        Vec3 direction = targetPos.subtract(playerPos).normalize();
-        double distance = playerPos.distanceTo(targetPos);
-        
-        double particleDistance = Math.min(distance, 15.0);
-        
-        int particleCount = (int) (particleDistance / 1.5);
-        for (int i = 1; i <= particleCount; i++) {
-            double t = (i * 1.5) / distance;
-            if (t > 1) break;
-            
-            Vec3 particlePos = playerPos.add(direction.scale(i * 1.5));
-            
-            DustParticleOptions dust = new DustParticleOptions(
-                    new Vector3f(1.0f, 0.8f, 0.0f), 1.0f);
-            
-            ((ServerLevel) player.level()).sendParticles(
-                    player,
-                    dust,
-                    true,
-                    particlePos.x, particlePos.y, particlePos.z,
-                    1, 0, 0, 0, 0);
+    private static void updateTracking(ServerPlayer player, Vec3 targetPos) {
+        Vec3 previous = lastSentTargets.put(player.getUUID(), targetPos);
+        if (previous == null || !previous.equals(targetPos)) {
+            NetworkHandler.sendToPlayer(player, AirdropTrackPacket.forPosition(targetPos));
         }
-        
-        DustParticleOptions targetDust = new DustParticleOptions(
-                new Vector3f(0.0f, 1.0f, 0.5f), 2.0f);
-        
-        ((ServerLevel) player.level()).sendParticles(
-                player,
-                targetDust,
-                true,
-                targetPos.x, targetPos.y + 1, targetPos.z,
-                3, 0.5, 0.5, 0.5, 0);
+    }
+
+    private static void updateTracking(ServerPlayer player, AirdropEntity airdrop) {
+        updateTracking(player, airdrop.position());
+    }
+
+    private static void clearTracking(ServerPlayer player) {
+        boolean hadTarget = lastSentTargets.remove(player.getUUID()) != null;
+        if (hadTarget) {
+            NetworkHandler.sendToPlayer(player, AirdropTrackPacket.clear());
+        }
     }
 
     private static String getDirectionToAirdrop(Player player, AirdropEntity airdrop) {

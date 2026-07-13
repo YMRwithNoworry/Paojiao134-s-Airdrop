@@ -21,6 +21,7 @@ public class AirdropRenderer extends EntityRenderer<AirdropEntity> {
     public void render(AirdropEntity entity, float yaw, float partial, PoseStack poseStack, MultiBufferSource buffer,
             int light) {
         poseStack.pushPose();
+        poseStack.scale(2.0F, 2.0F, 2.0F);
         poseStack.translate(-0.5D, 0.0D, -0.5D);
         this.blockRenderer.renderSingleBlock(Blocks.RED_SHULKER_BOX.defaultBlockState(), poseStack, buffer, light,
                 OverlayTexture.NO_OVERLAY, net.minecraftforge.client.model.data.ModelData.EMPTY, null);

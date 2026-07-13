@@ -27,6 +27,7 @@ import org.alku.airdrop.item.DisposableFlareGunItem;
 import org.alku.airdrop.item.FlareGunItem;
 import org.alku.airdrop.item.RangeLimiterItem;
 import org.alku.airdrop.item.SignalDecoyItem;
+import org.alku.airdrop.network.NetworkHandler;
 import org.slf4j.Logger;
 
 @Mod(Airdrop.MODID)
@@ -51,7 +52,7 @@ public class Airdrop {
     // Entity
     public static final RegistryObject<EntityType<AirdropEntity>> AIRDROP_ENTITY = ENTITIES.register("airdrop",
             () -> EntityType.Builder.<AirdropEntity>of(AirdropEntity::new, MobCategory.MISC)
-                    .sized(1.0f, 1.0f)
+                    .sized(2.0f, 2.0f)
                     .clientTrackingRange(10)
                     .build("airdrop"));
 
@@ -73,6 +74,7 @@ public class Airdrop {
         ITEMS.register(modEventBus);
         ENTITIES.register(modEventBus);
         TABS.register(modEventBus);
+        NetworkHandler.register();
         modEventBus.addListener(this::clientSetup);
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(CommonEvents.class);

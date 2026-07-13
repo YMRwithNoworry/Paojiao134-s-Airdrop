@@ -48,6 +48,11 @@ public class AirdropEntity extends Entity implements MenuProvider, Container {
     }
 
     @Override
+    public boolean isPushedByFluid() {
+        return false;
+    }
+
+    @Override
     public void tick() {
         super.tick();
 
