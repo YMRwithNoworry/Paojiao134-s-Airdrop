@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class AirdropNavigator {
     
-    private static final Set<UUID> particlesEnabled = new HashSet<>();
+    private static final Set<UUID> trackingDisabled = new HashSet<>();
     private static final Map<UUID, Vec3> lastSentTargets = new HashMap<>();
     
     private static final Map<String, DecoySignal> decoySignals = new ConcurrentHashMap<>();
@@ -61,14 +61,14 @@ public class AirdropNavigator {
     
     public static void setParticlesEnabled(Player player, boolean enabled) {
         if (enabled) {
-            particlesEnabled.add(player.getUUID());
+            trackingDisabled.remove(player.getUUID());
         } else {
-            particlesEnabled.remove(player.getUUID());
+            trackingDisabled.add(player.getUUID());
         }
     }
     
     public static boolean isParticlesEnabled(Player player) {
-        return particlesEnabled.contains(player.getUUID());
+        return !trackingDisabled.contains(player.getUUID());
     }
     
     public static void toggleParticles(Player player) {
