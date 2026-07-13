@@ -1,17 +1,21 @@
 package org.alku.airdrop.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.alku.airdrop.Airdrop;
-import org.joml.Matrix4f;
 
 @Mod.EventBusSubscriber(modid = Airdrop.MODID, value = Dist.CLIENT)
 public final class AirdropLineRenderer {
@@ -19,7 +23,8 @@ public final class AirdropLineRenderer {
     private static final float GREEN = 0.8F;
     private static final float BLUE = 0.0F;
     private static final float ALPHA = 0.9F;
-    private static final double CROSSHAIR_OFFSET = 0.25D;
+    private static final double CROSSHAIR_OFFSET = 0.15D;
+    private static final float LINE_WIDTH = 2.5F;
 
     private AirdropLineRenderer() {
     }
@@ -30,7 +35,6 @@ public final class AirdropLineRenderer {
             return;
         }
 
-        Minecraft minecraft = Minecraft.getInstance();
         Vec3 target = AirdropTrackClientHandler.getTargetPos();
         if (target == null) {
             return;
@@ -41,24 +45,43 @@ public final class AirdropLineRenderer {
         Vec3 start = cameraPos.add(Vec3.directionFromRotation(camera.getXRot(), camera.getYRot())
                 .scale(CROSSHAIR_OFFSET));
         Vec3 end = target.add(0.0D, 1.0D, 0.0D);
-        Vec3 normal = end.subtract(start).normalize();
+        Vec3 relativeStart = start.subtract(cameraPos);
+        Vec3 relativeEnd = end.subtract(cameraPos);
 
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
-        poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-        Matrix4f matrix = poseStack.last().pose();
-
-        VertexConsumer consumer = minecraft.renderBuffers().bufferSource().getBuffer(RenderType.lines());
-        addVertex(consumer, matrix, start, normal);
-        addVertex(consumer, matrix, end, normal);
-        minecraft.renderBuffers().bufferSource().endBatch(RenderType.lines());
+        renderLine(poseStack, relativeStart, relativeEnd);
         poseStack.popPose();
     }
 
-    private static void addVertex(VertexConsumer consumer, Matrix4f matrix, Vec3 position, Vec3 normal) {
-        consumer.vertex(matrix, (float) position.x, (float) position.y, (float) position.z)
+    private static void renderLine(PoseStack poseStack, Vec3 start, Vec3 end) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.lineWidth(LINE_WIDTH);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+        builder.vertex(poseStack.last().pose(), (float) start.x, (float) start.y, (float) start.z)
                 .color(RED, GREEN, BLUE, ALPHA)
-                .normal((float) normal.x, (float) normal.y, (float) normal.z)
                 .endVertex();
+        builder.vertex(poseStack.last().pose(), (float) end.x, (float) end.y, (float) end.z)
+                .color(RED, GREEN, BLUE, ALPHA)
+                .endVertex();
+        BufferUploader.drawWithShader(builder.end());
+
+        RenderSystem.lineWidth(1.0F);
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableBlend();
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        AirdropTrackClientHandler.clearTarget();
     }
 }

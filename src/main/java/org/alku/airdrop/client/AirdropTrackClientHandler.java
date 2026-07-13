@@ -16,8 +16,7 @@ public final class AirdropTrackClientHandler {
 
     public static void setTarget(AirdropTrackPacket packet) {
         if (!packet.hasTarget()) {
-            previousTarget = null;
-            target = null;
+            clearTarget();
             return;
         }
 
@@ -33,5 +32,11 @@ public final class AirdropTrackClientHandler {
         }
         double progress = Mth.clamp((double) (Util.getMillis() - updateTime) / UPDATE_INTERVAL_MS, 0.0D, 1.0D);
         return previousTarget.lerp(target, progress);
+    }
+
+    public static void clearTarget() {
+        previousTarget = null;
+        target = null;
+        updateTime = 0L;
     }
 }

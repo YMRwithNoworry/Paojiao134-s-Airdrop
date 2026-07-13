@@ -75,10 +75,10 @@ public class AirdropNavigator {
         if (isParticlesEnabled(player)) {
             setParticlesEnabled(player, false);
             clearTracking((ServerPlayer) player);
-            player.sendSystemMessage(Component.literal("§c[空投导航] 粒子指示已关闭"));
+            player.sendSystemMessage(Component.literal("§c[空投导航] 追踪射线已关闭"));
         } else {
             setParticlesEnabled(player, true);
-            player.sendSystemMessage(Component.literal("§a[空投导航] 粒子指示已开启"));
+            player.sendSystemMessage(Component.literal("§a[空投导航] 追踪射线已开启"));
         }
     }
     
